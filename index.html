@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whop LATAM Expansion Strategy | Germán Guerrero Arias</title>
+    
+    <!-- Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                fontFamily: {
+                    sans: ['Inter', 'sans-serif'],
+                },
+                extend: {
+                    colors: {
+                        dragon: '#FA4616',
+                        obsidian: '#050505',
+                        charcoal: '#0B0B0B',
+                        glass: 'rgba(255, 255, 255, 0.03)',
+                    },
+                    backgroundImage: {
+                        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- React & Framer Motion -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body { background-color: #050505; color: white; overflow-x: hidden; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #FA4616; }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        
+        /* Noise Texture */
+        .noise-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        const { motion, useScroll, useTransform, useMotionValue, useMotionTemplate } = window.Motion;
+        
+        // --- Icons ---
+        const Icons = {
+            Globe: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+            Zap: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+            Map: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>,
+            Users: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+            Target: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+            TrendingUp: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+            CheckCircle: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+            ArrowRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+            Mail: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>,
+            Phone: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
+            Briefcase: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        };
+
+        // --- Components ---
+
+        const BentoCard = ({ children, className = "", title, subtitle, icon: Icon, delay = 0 }) => {
+            const mouseX = useMotionValue(0);
+            const mouseY = useMotionValue(0);
+
+            function handleMouseMove({ currentTarget, clientX, clientY }) {
+                const { left, top } = currentTarget.getBoundingClientRect();
+                mouseX.set(clientX - left);
+                mouseY.set(clientY - top);
+            }
+
+            return (
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-50px" }}
+                    transition={{ duration: 0.6, delay }}
+                    onMouseMove={handleMouseMove}
+                    className={`group relative overflow-hidden rounded-3xl bg-[#0B0B0B] border border-white/10 p-8 ${className}`}
+                >
+                    <motion.div
+                        className="pointer-events-none absolute -inset-px rounded-3xl opacity-0 transition duration-300 group-hover:opacity-100"
+                        style={{
+                            background: useMotionTemplate`
+                                radial-gradient(
+                                    600px circle at ${mouseX}px ${mouseY}px,
+                                    rgba(250, 70, 22, 0.1),
+                                    transparent 80%
+                                )
+                            `,
+                        }}
+                    />
+                    <div className="relative z-10 h-full flex flex-col">
+                        {Icon && (
+                            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#FA4616]/10 border border-[#FA4616]/20 text-[#FA4616]">
+                                <Icon />
+                            </div>
+                        )}
+                        {title && <h3 className="text-xl font-bold text-white mb-2">{title}</h3>}
+                        {subtitle && <p className="text-gray-400 text-sm leading-relaxed">{subtitle}</p>}
+                        <div className="flex-1 mt-4">
+                            {children}
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        const Badge = ({ children }) => (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FA4616]/10 border border-[#FA4616]/20 text-[#FA4616] text-xs font-semibold uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FA4616] animate-pulse"></span>
+                {children}
+            </span>
+        );
+
+        const SectionTitle = ({ subtitle, title }) => (
+            <div className="mb-16">
+                <motion.div 
+                    initial={{ opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    className="text-[#FA4616] font-semibold tracking-wider text-sm mb-4 uppercase"
+                >
+                    {subtitle}
+                </motion.div>
+                <motion.h2 
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.1 }}
+                    className="text-4xl md:text-5xl font-bold text-white tracking-tight leading-tight"
+                >
+                    {title}
+                </motion.h2>
+            </div>
+        );
+
+        // --- Main Sections ---
+
+        const Header = () => (
+            <nav className="fixed top-0 w-full z-40 border-b border-white/5 bg-[#050505]/80 backdrop-blur-md">
+                <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-[#FA4616] rounded flex items-center justify-center font-bold italic text-white">W</div>
+                        <span className="font-semibold text-lg tracking-tight">Whop <span className="opacity-50 font-normal">× LATAM</span></span>
+                    </div>
+                    <div className="hidden md:flex items-center gap-6 text-sm text-gray-400">
+                        <span>v1.0 • FEB 2026</span>
+                        <a href="#contact" className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors">Contact Germán</a>
+                    </div>
+                </div>
+            </nav>
+        );
+
+        const Hero = () => (
+            <section className="relative min-h-[90vh] flex flex-col justify-center pt-32 pb-20 px-6 overflow-hidden">
+                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#FA4616] opacity-[0.15] blur-[150px] rounded-full translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
+                
+                <div className="max-w-7xl mx-auto w-full z-10 grid md:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <Badge>GTM Strategy</Badge>
+                        <motion.h1 
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.8 }}
+                            className="mt-8 text-6xl md:text-8xl font-bold tracking-tighter text-white leading-[1.05]"
+                        >
+                            LATAM & <br/>
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white to-white/40">Spain Expansion</span>
+                        </motion.h1>
+                        
+                        <motion.p 
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 0.3, duration: 0.8 }}
+                            className="mt-8 text-xl text-gray-400 max-w-lg leading-relaxed"
+                        >
+                            500 million Spanish speakers. A booming digital economy. <br/>
+                            <span className="text-white font-medium">Almost zero dedicated payment infrastructure.</span>
+                        </motion.p>
+
+                        <motion.div 
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.5 }}
+                            className="mt-10 flex flex-col gap-1 text-sm text-gray-500"
+                        >
+                            <p>Prepared by <strong className="text-white">Germán Guerrero Arias</strong></p>
+                            <p>For <strong className="text-white">Whop Executive Team</strong></p>
+                        </motion.div>
+                    </div>
+
+                    <motion.div 
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 0.2, duration: 0.8 }}
+                        className="relative"
+                    >
+                         {/* Abstract Visual Representation of the Market */}
+                         <div className="relative aspect-square rounded-full border border-white/5 flex items-center justify-center bg-gradient-radial from-[#FA4616]/10 to-transparent">
+                            <div className="absolute inset-0 animate-[spin_20s_linear_infinite] opacity-30">
+                                <div className="absolute top-0 left-1/2 w-px h-full bg-gradient-to-b from-transparent via-[#FA4616] to-transparent"></div>
+                                <div className="absolute top-1/2 left-0 w-full h-px bg-gradient-to-r from-transparent via-[#FA4616] to-transparent"></div>
+                            </div>
+                            <div className="text-center p-8 bg-[#0B0B0B]/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl z-10 max-w-sm">
+                                <div className="text-[#FA4616] font-bold text-4xl mb-2">500M</div>
+                                <div className="text-white font-semibold">Spanish Speakers</div>
+                                <div className="text-gray-400 text-sm mt-2">Underserved digital economy</div>
+                            </div>
+                         </div>
+                    </motion.div>
+                </div>
+            </section>
+        );
+
+        const Context = () => (
+            <section className="py-24 px-6 max-w-7xl mx-auto">
+                <SectionTitle subtitle="01 // The Context" title="Three Forces Converging" />
+                
+                <div className="grid md:grid-cols-3 gap-6">
+                    <BentoCard title="The Creators" icon={Icons.Users} delay={0}>
+                        <p className="text-gray-400">Latin America and Spain are producing a new generation of digital entrepreneurs — coaches, agencies, community builders — hitting the ceiling of existing tools.</p>
+                    </BentoCard>
+                    <BentoCard title="The Markets" icon={Icons.Map} delay={0.1}>
+                        <p className="text-gray-400">Mexico City, Buenos Aires, Madrid. Each moves differently. Most companies treat LATAM as a monolith. <span className="text-white font-medium">That's why they fail.</span></p>
+                    </BentoCard>
+                    <BentoCard title="The Moment" icon={Icons.Zap} delay={0.2}>
+                        <p className="text-gray-400">Digital products are exploding. Whop Payments Network can become the default financial layer. But only with cultural intelligence.</p>
+                    </BentoCard>
+                </div>
+            </section>
+        );
+
+        const Gap = () => (
+            <section className="py-24 px-6 bg-[#0B0B0B] border-y border-white/5">
+                <div className="max-w-7xl mx-auto">
+                    <SectionTitle subtitle="02 // The Gap" title="Why This Market Is Still Open" />
+                    
+                    <div className="grid lg:grid-cols-2 gap-12 items-center">
+                        <div>
+                            <blockquote className="text-2xl font-light text-white leading-relaxed border-l-4 border-[#FA4616] pl-6 mb-8">
+                                "You don't sell financial infrastructure to a Spanish-speaking creator on a cold call. You become part of their world first."
+                            </blockquote>
+                            <p className="text-gray-400">The creator economy in Mexico runs through different platforms than Argentina. Spain has its own dynamics. No one is doing this with real cultural intelligence.</p>
+                        </div>
+                        
+                        <div className="grid gap-4">
+                            {[
+                                { bad: "English-only onboarding", good: "Spanish-first experience" },
+                                { bad: "US-centric payment logic", good: "Built for LATAM realities" },
+                                { bad: "Generic outreach", good: "Peer-to-peer trust networks" },
+                                { bad: "Treat LATAM as one market", good: "Market-by-market playbook" }
+                            ].map((item, i) => (
+                                <motion.div 
+                                    key={i}
+                                    initial={{ opacity: 0, x: 20 }}
+                                    whileInView={{ opacity: 1, x: 0 }}
+                                    transition={{ delay: i * 0.1 }}
+                                    className="grid grid-cols-2 rounded-xl overflow-hidden border border-white/5"
+                                >
+                                    <div className="bg-[#151515] p-4 text-gray-500 text-sm flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-red-500/50"></div>
+                                        {item.bad}
+                                    </div>
+                                    <div className="bg-[#FA4616]/5 p-4 text-white text-sm font-medium flex items-center gap-2 border-l border-white/5">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-[#FA4616]"></div>
+                                        {item.good}
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </section>
+        );
+
+        const Playbook = () => (
+            <section className="py-24 px-6 max-w-7xl mx-auto">
+                <SectionTitle subtitle="03 // The Playbook" title="4 Phases to Own the Category" />
+                
+                <div className="relative mt-16">
+                    {/* Connecting Line */}
+                    <div className="absolute left-8 md:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-[#FA4616] via-white/20 to-transparent"></div>
+                    
+                    {[
+                        { 
+                            phase: "Phase 1", title: "Map & Activate", time: "Days 1–30",
+                            desc: "Map the landscape from the inside. Identify top 20 accounts. Warm them through genuine conversation."
+                        },
+                        { 
+                            phase: "Phase 2", title: "First Wins, First Proof", time: "Days 31–60",
+                            desc: "Close the first lighthouse deal. Build a business case in Spanish. One win becomes five conversations."
+                        },
+                        { 
+                            phase: "Phase 3", title: "Hit $3M GMV", time: "Days 61–90",
+                            desc: "Scale the playbook on high-potential segments (paid communities, coaching). Push hard toward the target."
+                        },
+                        { 
+                            phase: "Phase 4", title: "Scale", time: "Day 91+",
+                            desc: "Whop reputation established. Hiring regional support. Inbound lead flow activated."
+                        }
+                    ].map((item, i) => (
+                        <div key={i} className={`relative flex flex-col md:flex-row gap-8 mb-16 ${i % 2 === 0 ? 'md:flex-row-reverse' : ''}`}>
+                            <div className="hidden md:block w-1/2"></div>
+                            
+                            <div className="absolute left-8 md:left-1/2 -translate-x-1/2 w-4 h-4 bg-[#050505] border-2 border-[#FA4616] rounded-full z-10"></div>
+                            
+                            <motion.div 
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                className="ml-16 md:ml-0 md:w-1/2 p-6 rounded-2xl bg-[#0B0B0B] border border-white/10 hover:border-[#FA4616]/30 transition-colors"
+                            >
+                                <div className="flex items-center justify-between mb-3">
+                                    <span className="text-[#FA4616] text-xs font-bold uppercase tracking-wider">{item.phase}</span>
+                                    <span className="text-gray-500 text-xs font-mono">{item.time}</span>
+                                </div>
+                                <h3 className="text-xl font-bold text-white mb-2">{item.title}</h3>
+                                <p className="text-gray-400 text-sm leading-relaxed">{item.desc}</p>
+                            </motion.div>
+                        </div>
+                    ))}
+                </div>
+            </section>
+        );
+
+        const Targets = () => (
+            <section className="py-24 px-6 max-w-7xl mx-auto">
+                <SectionTitle subtitle="04 // First Targets" title="Who I'd Onboard First" />
+                
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
+                    {/* Tier 1 */}
+                    <BentoCard title="Tier 1: Quick Wins" icon={Icons.TrendingUp} className="md:col-span-2 bg-gradient-to-br from-[#0B0B0B] to-[#1a1a1a]">
+                        <div className="grid sm:grid-cols-2 gap-4 mt-4">
+                            {[
+                                { name: "Cracks", sub: "Spain's largest paid investor community" },
+                                { name: "Vilma Núñez", sub: "Massive marketing education empire" },
+                                { name: "Facundo Quiroga", sub: "High-trust entrepreneurship mindset" },
+                                { name: "Luis Ramos", sub: "Personal finance leader (Mexico)" }
+                            ].map((target, i) => (
+                                <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5">
+                                    <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                                        {target.name.charAt(0)}
+                                    </div>
+                                    <div>
+                                        <div className="text-white font-medium text-sm">{target.name}</div>
+                                        <div className="text-xs text-gray-500">{target.sub}</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </BentoCard>
+
+                    {/* Tier 2 */}
+                    <BentoCard title="Tier 2: Agencies" icon={Icons.Users}>
+                        <p className="text-sm text-gray-400 mb-4">Mid-size agencies in Mexico City & Bogotá needing productized service rails.</p>
+                        <div className="flex -space-x-2">
+                            {[1,2,3,4].map(n => <div key={n} className="w-8 h-8 rounded-full bg-[#222] border border-[#0B0B0B]"/>)}
+                        </div>
+                    </BentoCard>
+
+                    {/* Tier 3 */}
+                    <BentoCard title="Tier 3: Emerging" icon={Icons.Zap}>
+                        <p className="text-sm text-gray-400">Emerging builders in Monterrey & Medellín. Crypto, fitness, real estate.</p>
+                    </BentoCard>
+                </div>
+            </section>
+        );
+
+        // --- UPDATED SECTION: WHY ME? ---
+        const WhyMe = () => (
+            <section className="py-24 px-6 max-w-7xl mx-auto">
+                <SectionTitle subtitle="05 // The Edge" title="Why me?" />
+                
+                <div className="grid lg:grid-cols-2 gap-16 items-start">
+                    {/* Left: The Copy */}
+                    <motion.div
+                        initial={{ opacity: 0, x: -20 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.8 }}
+                    >
+                         <h3 className="text-2xl font-light text-white leading-relaxed mb-6">
+                            I understand how the creator economy and digital business landscape work on the ground in <span className="text-[#FA4616]">Mexico City, Buenos Aires, Madrid</span>, and everywhere in between.
+                         </h3>
+                         <div className="space-y-6">
+                             <p className="text-gray-400 text-lg leading-relaxed">
+                                I am a Spanish speaker with deep roots across Mexico and LATAM — I've built businesses myself, advised SMB operators on growth, and consistently opened doors by leading with trust rather than a script.
+                             </p>
+                         </div>
+                    </motion.div>
+
+                    {/* Right: The Proof Point (PriceEasy) */}
+                    <motion.div 
+                        initial={{ opacity: 0, x: 20 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.8, delay: 0.2 }}
+                        className="relative"
+                    >
+                        {/* Subtle Glow behind the card instead of full orange background */}
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-[#FA4616] opacity-[0.1] blur-[80px] rounded-full pointer-events-none"></div>
+                        
+                        <div className="relative rounded-3xl bg-[#0F0F0F] border border-white/10 p-8 hover:border-[#FA4616]/30 transition-all duration-500 group">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="w-10 h-10 rounded-full bg-[#FA4616]/10 flex items-center justify-center text-[#FA4616]">
+                                    <Icons.Briefcase size={20} />
+                                </div>
+                                <div>
+                                    <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Track Record</div>
+                                    <div className="text-white font-bold">PriceEasy</div>
+                                </div>
+                            </div>
+                            
+                            <p className="text-gray-300 leading-relaxed mb-6">
+                                I cracked the Mexican fuel pricing market in 18 months when competitors had been trying for a decade. I didn't do it with a bigger budget or a better product pitch.
+                            </p>
+                            
+                            <div className="flex items-center gap-2 text-sm text-[#FA4616] font-medium">
+                                <Icons.CheckCircle size={16} />
+                                <span>Executed by understanding real decision-makers.</span>
+                            </div>
+                        </div>
+                    </motion.div>
+                </div>
+            </section>
+        );
+
+        const Goals = () => (
+            <section className="py-24 px-6 max-w-5xl mx-auto">
+                 <div className="grid md:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <SectionTitle subtitle="06 // The Goal" title="Success at 12 Months" />
+                        <p className="text-gray-400 text-lg mb-8">The Spanish-speaking creator economy is moving fast. The infrastructure gap won't stay open forever.</p>
+                    </div>
+                    
+                    <div className="space-y-4">
+                        {[
+                            "Whop is the default payments conversation in LATAM",
+                            "$3M GMV closed in the first 90 days",
+                            "A clear, documented playbook for Spain & MX",
+                            "Inbound pipeline from community referrals",
+                            "Whop on stage at major LATAM creator summits"
+                        ].map((goal, i) => (
+                            <motion.div 
+                                key={i}
+                                initial={{ opacity: 0, x: 20 }}
+                                whileInView={{ opacity: 1, x: 0 }}
+                                transition={{ delay: i * 0.1 }}
+                                className="flex items-center gap-4 p-4 rounded-xl bg-[#0F0F0F] border border-white/5 hover:border-[#FA4616]/40 transition-colors"
+                            >
+                                <div className="text-[#FA4616]"><Icons.Target /></div>
+                                <span className="font-medium">{goal}</span>
+                            </motion.div>
+                        ))}
+                    </div>
+                 </div>
+            </section>
+        );
+
+        const Footer = () => (
+            <footer id="contact" className="py-20 px-6 border-t border-white/10 bg-[#020202] text-center">
+                <div className="max-w-3xl mx-auto">
+                    <h2 className="text-3xl font-bold text-white mb-8">Let's Build This Together</h2>
+                    
+                    <div className="flex flex-col md:flex-row justify-center items-center gap-6 mb-12">
+                         <a href="mailto:german.groa@outlook.com" className="flex items-center gap-3 px-8 py-4 bg-[#FA4616] text-white rounded-xl font-bold hover:bg-[#d63a10] transition-colors shadow-[0_0_20px_-5px_#FA4616]">
+                            <Icons.Mail /> german.groa@outlook.com
+                        </a>
+                        <a href="tel:+13464907103" className="flex items-center gap-3 px-8 py-4 bg-white/5 text-white rounded-xl font-bold hover:bg-white/10 border border-white/10 transition-colors">
+                            <Icons.Phone /> +1 346 490 7103
+                        </a>
+                    </div>
+                    
+                    <p className="text-gray-600 text-sm">
+                        © 2026 Designed for Whop.
+                    </p>
+                </div>
+            </footer>
+        );
+
+        const App = () => {
+            return (
+                <div className="min-h-screen">
+                    <div className="noise-bg"></div>
+                    <Header />
+                    <Hero />
+                    <Context />
+                    <Gap />
+                    <Playbook />
+                    <Targets />
+                    <WhyMe />
+                    <Goals />
+                    <Footer />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
